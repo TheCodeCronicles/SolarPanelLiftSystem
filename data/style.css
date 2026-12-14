@@ -1,0 +1,239 @@
+:root {
+  --bg-dark: #0f172a;
+  --bg-panel: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent-blue: #3b82f6;
+  --accent-green: #10b981;
+  --accent-red: #ef4444;
+  --accent-yellow: #f59e0b;
+  --border-color: #334155;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "Trebuchet MS", sans-serif;
+  font-style: italic;
+  background-color: var(--bg-dark);
+  color: var(--text-primary);
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+svg { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
+.warning-icon svg { width: 48px; height: 48px; color: var(--accent-red); }
+
+/* LAYOUT */
+.dashboard-container {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: 100vh;
+}
+
+.control-panel {
+  background-color: var(--bg-panel);
+  border-right: 1px solid var(--border-color);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  z-index: 10;
+  box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+}
+
+.brand {
+  font-size: 1.4rem;
+  text-transform: uppercase; 
+  color: var(--accent-blue);
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+}
+
+/* --- STATE BADGE --- */
+.state-badge {
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 1.2rem;
+  border: 2px solid transparent;
+  transition: all 0.3s;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.state-idle { background: rgba(59, 130, 246, 0.2); border-color: var(--accent-blue); color: var(--accent-blue); }
+.state-lifting { background: rgba(16, 185, 129, 0.2); border-color: var(--accent-green); color: var(--accent-green); animation: pulse 2s infinite; }
+.state-cooling { background: rgba(245, 158, 11, 0.2); border-color: var(--accent-yellow); color: var(--accent-yellow); }
+.state-fault { background: rgba(239, 68, 68, 0.2); border-color: var(--accent-red); color: var(--accent-red); animation: shake 0.5s; }
+
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+.status-card {
+  background: rgba(0,0,0,0.2);
+  padding: 1rem;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid var(--border-color);
+}
+
+.battery-badge { font-size: 1.2rem; display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; }
+.small-chart { height: 100px; position: relative; }
+
+/* CONTROLS */
+.controls-wrapper h3 { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem; }
+.controls { display: flex; flex-direction: column; gap: 0.8rem; }
+.btn-control {
+  font-family: "Trebuchet MS", sans-serif;
+  font-style: italic;
+  border: none;
+  border-radius: 8px;
+  padding: 1rem;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: white;
+  display: flex; justify-content: center; align-items: center;
+  transition: transform 0.1s, filter 0.2s;
+  width: 100%;
+}
+.btn-control:active { transform: scale(0.98); }
+.btn-control:hover { filter: brightness(1.1); }
+.btn-up, .btn-down { background-color: var(--accent-blue); }
+.btn-stop { background-color: var(--accent-red); font-size: 1.3rem; padding: 1.2rem; text-transform: uppercase; }
+.btn-maint { background-color: var(--border-color); color: var(--text-secondary); font-size: 0.9rem; }
+.btn-control.disabled { background-color: var(--text-secondary); opacity: 0.5; pointer-events: none; }
+
+/* TELEMETRY */
+.telemetry-grid {
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  overflow-y: auto; 
+}
+.chart-card {
+  background-color: var(--bg-panel);
+  border-radius: 12px;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  display: flex; flex-direction: column; min-height: 220px;
+}
+.card-header { font-size: 1rem; color: var(--text-secondary); margin-bottom: 0.5rem; text-transform: uppercase; display: flex; align-items: center; }
+.chart-wrapper { flex-grow: 1; position: relative; }
+
+/* MODALS */
+.modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 9999; }
+.modal.hidden { display: none; }
+.modal-backdrop { position: absolute; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); }
+
+/* Safety Modal Specifics */
+.safety-content {
+  position: relative; background: var(--bg-panel); padding: 2rem; border-radius: 16px;
+  width: 90%; max-width: 400px; text-align: center; border: 1px solid var(--accent-red);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+.safety-content button {
+  width: 100%; padding: 1rem; background: var(--accent-red); border: none; color: white;
+  font-size: 1.1rem; border-radius: 8px; margin-top: 1rem; cursor: pointer;
+}
+
+/* Maintenance Modal Specifics */
+.maint-content {
+  position: relative; background: var(--bg-panel); padding: 0; border-radius: 16px;
+  width: 90%; max-width: 500px; border: 1px solid var(--border-color);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: flex; flex-direction: column;
+}
+.modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+.modal-header h2 { margin: 0; font-size: 1.2rem; color: var(--text-primary); }
+.close-btn { background: none; border: none; color: var(--text-secondary); font-size: 2rem; cursor: pointer; }
+
+/* Tabs */
+.tabs { display: flex; border-bottom: 1px solid var(--border-color); }
+.tab-btn {
+  flex: 1; padding: 1rem; background: none; border: none; color: var(--text-secondary);
+  font-family: inherit; font-size: 1rem; cursor: pointer; border-bottom: 2px solid transparent;
+}
+.tab-btn.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); background: rgba(59, 130, 246, 0.05); }
+.tab-content { padding: 2rem; display: none; }
+.tab-content.active { display: block; }
+
+/* Calibration Form */
+.cal-section { margin-bottom: 1.5rem; }
+.cal-section h3 { margin-top: 0; font-size: 1rem; color: var(--accent-blue); }
+.input-group { display: flex; gap: 10px; margin-top: 10px; }
+.input-group input {
+  flex: 1; padding: 0.8rem; background: var(--bg-dark); border: 1px solid var(--border-color);
+  border-radius: 6px; color: white; font-family: inherit;
+}
+.btn-cal { background-color: var(--accent-blue); }
+
+/* Logs List */
+.logs-container { height: 200px; overflow-y: auto; background: var(--bg-dark); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--border-color); }
+#faultList { list-style: none; padding: 0; margin: 0; }
+#faultList li { padding: 0.5rem; border-bottom: 1px solid var(--border-color); font-family: monospace; font-size: 0.9rem; color: var(--accent-red); }
+
+/* MOBILE OPTIMIZATION */
+@media (max-width: 900px) {
+  body { overflow-y: auto; }
+
+  .dashboard-container {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  
+  .control-panel {
+    position: sticky;
+    top: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 2px solid var(--border-color);
+    border-right: none;
+  }
+
+  /* Battery Mobile Fix */
+  .status-card { 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center;
+      background: none;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      order: 2; 
+  } 
+  .battery-badge { 
+      font-size: 1rem; 
+      margin: 0; 
+      color: var(--text-primary);
+  }
+  .small-chart { display: none; }
+
+  .brand { font-size: 1.2rem; order: 1; }
+  #systemStateBadge { order: 3; }
+
+  .controls-wrapper { width: 100%; margin-top: 1rem; order: 4; }
+  .controls-wrapper h3 { display: none; } 
+  .controls { flex-direction: row; justify-content: space-between; }
+  .btn-control { flex: 1; padding: 0.8rem; font-size: 1rem; }
+  .telemetry-grid { overflow: visible; padding: 1rem; }
+  .chart-card { min-height: 250px; }
+
+  /* --- FIX: Maintenance Modal Overflow --- */
+  .input-group {
+    flex-direction: column;
+  }
+  
+  /* Ensure modal fits on small screens */
+  .maint-content {
+    width: 95%;
+    max-height: 90vh; /* Prevent modal from being taller than screen */
+    overflow-y: auto; /* Allow scrolling inside modal if needed */
+  }
+}

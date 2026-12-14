@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solar Lift Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- SAFETY MODAL -->
+  <div id="safetyModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content safety-content">
+      <div class="icon-box warning-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h2>SAFETY LOCKOUT ACTIVE</h2>
+      <p id="modalMessage">System halted due to safety parameters.</p>
+      <button onclick="acknowledgeSafety()">ACKNOWLEDGE</button>
+    </div>
+  </div>
+
+  <!-- MAINTENANCE MODAL -->
+  <div id="maintModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="toggleMaintModal()"></div>
+    <div class="modal-content maint-content">
+      <div class="modal-header">
+        <h2>System Maintenance</h2>
+        <button class="close-btn" onclick="toggleMaintModal()">×</button>
+      </div>
+      
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('cal')">Calibration</button>
+        <button class="tab-btn" onclick="switchTab('logs')">Fault Logs</button>
+      </div>
+
+      <!-- Calibration Tab -->
+      <div id="tab-cal" class="tab-content active">
+        <div class="cal-section">
+          <h3>1. Zero Scale (Tare)</h3>
+          <p>Ensure lift is empty.</p>
+          <button class="btn-control btn-cal" onclick="performTare()">TARE SCALE</button>
+        </div>
+        <hr>
+        <div class="cal-section">
+          <h3>2. Weight Calibration</h3>
+          <p>Place known weight on lift.</p>
+          <div class="input-group">
+            <input type="number" id="knownWeight" placeholder="Enter Weight (kg)">
+            <button class="btn-control btn-cal" onclick="performCalibration()">CALIBRATE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logs Tab -->
+      <div id="tab-logs" class="tab-content">
+        <div class="logs-container">
+          <ul id="faultList">
+            <li>Loading logs...</li>
+          </ul>
+        </div>
+        <button class="btn-control btn-stop" style="font-size: 1rem; padding: 0.5rem;" onclick="clearLogs()">CLEAR LOGS</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="dashboard-container">
+    <aside class="control-panel">
+      <div class="brand">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        SPLS System
+      </div>
+
+      <div id="systemStateBadge" class="state-badge state-idle">
+        IDLE
+      </div>
+
+      <div class="status-card">
+        <!-- CHANGED HERE: Added span for value so we don't overwrite the SVG -->
+        <div class="battery-badge">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="6" width="18" height="12" rx="2" ry="2"></rect>
+            <line x1="23" y1="13" x2="23" y2="11"></line>
+          </svg>
+          <span id="batteryPercent">--%</span>
+        </div>
+        <div class="chart-container small-chart">
+          <canvas id="batteryChart"></canvas>
+        </div>
+      </div>
+
+      <div class="controls-wrapper">
+        <h3>Manual Operation</h3>
+        <div class="controls">
+          <button class="btn-control btn-up" onclick="sendCommand('up')">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg> 
+            UP
+          </button>
+          <button class="btn-control btn-stop" onclick="sendCommand('stop')">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            </svg>
+            STOP
+          </button>
+          <button class="btn-control btn-down" onclick="sendCommand('down')">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            DOWN
+          </button>
+        </div>
+        
+        <div style="margin-top: 2rem;">
+            <button class="btn-control btn-maint" onclick="toggleMaintModal()">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+                MAINTENANCE
+            </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="telemetry-grid">
+      <section class="chart-card">
+        <div class="card-header">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 22h20"></path>
+            <path d="M2 22L12 2"></path>
+            <path d="M12 22V2"></path>
+          </svg>
+          Inclination (°)
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="inclinationChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-card">
+        <div class="card-header">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          Speed (m/s)
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="speedChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-card">
+        <div class="card-header">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          </svg>
+          Load Weight (kg)
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="weightChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-card">
+        <div class="card-header">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+          </svg>
+          Right Motor (°C)
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="rightMotorTempChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-card">
+        <div class="card-header">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+          </svg>
+          Left Motor (°C)
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="leftMotorTempChart"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="libs/chart.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
